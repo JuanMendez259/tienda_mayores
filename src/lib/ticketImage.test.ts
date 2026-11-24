@@ -91,6 +91,46 @@ describe('imagen del ticket (F-302)', () => {
     );
     expect(rows.filter((row) => row!.right === '$32.00')).toHaveLength(1);
   });
+
+  it('reserva el ancho real del importe al ajustar nombres largos', () => {
+    const rows = linesOf(
+      ticketImageRows(
+        {
+          ...ticket,
+          subtotalCents: 3000000,
+          totalCents: 3000000,
+          lines: [
+            { name: 'Aceitedeolivavirgenextra', detail: '', importeCents: 3000000 },
+          ],
+        },
+        58,
+      ),
+    );
+    const amountRows = rows.filter(
+      (row) => row!.right === '$30,000.00' && row!.text.startsWith('Aceite'),
+    );
+    expect(amountRows).toHaveLength(1);
+    expect(amountRows[0]!.text.length).toBeLessThanOrEqual(15);
+    expect(rows.every((row) => !row!.right || row!.text.length + row!.right.length <= 25)).toBe(
+      true,
+    );
+  });
+
+  it('pone el pago dividido en su propia línea ajustada', () => {
+    const rows = linesOf(
+      ticketImageRows(
+        { ...ticket, paymentsLabel: 'Efectivo $300.00 + Tarjeta $200.00' },
+        58,
+      ),
+    );
+    const pago = rows.find((row) => row!.text === 'Pago');
+    expect(pago!.right).toBeUndefined();
+    const valor = rows.filter(
+      (row) => row!.text.includes('Efectivo') || row!.text.includes('Tarjeta'),
+    );
+    expect(valor.length).toBeGreaterThan(1);
+    expect(valor.every((row) => row!.text.length <= 25)).toBe(true);
+  });
 });
 
 function fakeCanvas(blob: Blob | null = new Blob(['png'], { type: 'image/png' })) {

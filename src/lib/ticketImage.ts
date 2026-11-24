@@ -50,7 +50,7 @@ export function ticketImageRows(ticket: PrintableTicket, widthMm: number): Ticke
 
   function add(text: string, options: Omit<Extract<TicketImageRow, { kind: 'line' }>, 'kind' | 'text'> = {}): void {
     const right = options.right;
-    const limit = right ? maxChars - 8 : maxChars;
+    const limit = right ? Math.max(1, maxChars - right.length) : maxChars;
     wrapImageText(text, limit).forEach((chunk, index) => {
       rows.push({ kind: 'line', text: chunk, ...options, right: index === 0 ? right : undefined });
     });
@@ -76,7 +76,10 @@ export function ticketImageRows(ticket: PrintableTicket, widthMm: number): Ticke
   add('Subtotal', { right: formatMXN(ticket.subtotalCents) });
   if (ticket.discountCents > 0) add('Descuento', { right: `−${formatMXN(ticket.discountCents)}` });
   add('TOTAL', { right: formatMXN(ticket.totalCents), bold: true, size: 'total' });
-  if (ticket.paymentsLabel) add('Pago', { right: ticket.paymentsLabel });
+  if (ticket.paymentsLabel) {
+    add('Pago');
+    add(ticket.paymentsLabel, { size: 'small' });
+  }
   add('Recibí', { right: formatMXN(ticket.receivedCents) });
   add('Cambio', { right: formatMXN(ticket.changeCents) });
   rows.push({ kind: 'separator' });
