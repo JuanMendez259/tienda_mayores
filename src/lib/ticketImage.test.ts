@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PrintableTicket } from '../devices/printer';
-import { ticketImageRows, wrapImageText } from './ticketImage';
+import {
+  renderTicketImage,
+  ticketImageBlob,
+  ticketImageDataUrl,
+  ticketImageRows,
+  wrapImageText,
+} from './ticketImage';
 
 const ticket: PrintableTicket = {
   storeName: 'Abarrotes La Esquina',
@@ -84,5 +90,58 @@ describe('imagen del ticket (F-302)', () => {
       ),
     );
     expect(rows.filter((row) => row!.right === '$32.00')).toHaveLength(1);
+  });
+});
+
+function fakeCanvas(blob: Blob | null = new Blob(['png'], { type: 'image/png' })) {
+  const drawn: string[] = [];
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    font: '',
+    textAlign: '',
+    lineWidth: 1,
+    fillRect: () => {},
+    setLineDash: () => {},
+    beginPath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    stroke: () => {},
+    scale: () => {},
+    fillText: (text: string) => drawn.push(text),
+  };
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext: () => ctx,
+    toDataURL: () => 'data:image/png;base64,AAAA',
+    toBlob: (cb: (b: Blob | null) => void) => cb(blob),
+  };
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { createElement: () => canvas },
+  });
+  return { canvas, drawn };
+}
+
+describe('exportación PNG del ticket', () => {
+  it('dibuja el ticket en el canvas y exporta DataURL', () => {
+    const { canvas, drawn } = fakeCanvas();
+    expect(renderTicketImage(ticket, 80)).toBe(canvas);
+    expect(canvas.width).toBeGreaterThan(0);
+    expect(canvas.height).toBeGreaterThan(0);
+    expect(drawn).toContain('Abarrotes La Esquina');
+    expect(drawn).toContain('TOTAL');
+    expect(ticketImageDataUrl(ticket, 80)).toBe('data:image/png;base64,AAAA');
+  });
+
+  it('resuelve el blob PNG', async () => {
+    fakeCanvas();
+    expect((await ticketImageBlob(ticket, 58)).type).toBe('image/png');
+  });
+
+  it('rechaza cuando el navegador no puede exportar el blob', async () => {
+    fakeCanvas(null);
+    await expect(ticketImageBlob(ticket, 58)).rejects.toThrow('No se pudo generar la imagen');
   });
 });
