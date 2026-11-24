@@ -147,25 +147,25 @@ describe('render de pantallas (smoke)', () => {
     );
     expect(weight).toContain(seedProducts[0].name);
     expect(weight).toContain('Tope por renglón: 50 kg');
-    expect(
-      renderToStaticMarkup(
-        <TicketModal
-          open
-          store={seedStore}
-          data={{
-            number: 1,
-            dateIso: '2026-01-01T10:00:00Z',
-            lines: [{ name: 'Arroz 1 kg', detail: '2 × $32.00', importeCents: 6400 }],
-            subtotalCents: 6400,
-            totalCents: 6400,
-            receivedCents: 10000,
-            changeCents: 3600,
-          }}
-          onNewSale={noop}
-          onRepeatSale={noop}
-        />,
-      ),
-    ).toContain('Ticket #1');
+    const ticketHtml = renderToStaticMarkup(
+      <TicketModal
+        open
+        store={seedStore}
+        data={{
+          number: 1,
+          dateIso: '2026-01-01T10:00:00Z',
+          lines: [{ name: 'Arroz 1 kg', detail: '2 × $32.00', importeCents: 6400 }],
+          subtotalCents: 6400,
+          totalCents: 6400,
+          receivedCents: 10000,
+          changeCents: 3600,
+        }}
+        onNewSale={noop}
+        onRepeatSale={noop}
+      />,
+    );
+    expect(ticketHtml).toContain('Ticket #1');
+    expect(ticketHtml).toContain('Generar imagen del ticket');
     expect(
       renderToStaticMarkup(
         <TicketModal
