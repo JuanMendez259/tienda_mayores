@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { Store } from '../types/database';
 import { formatMXN } from '../lib/money';
 import { ticketPrinter, type PrintableTicket } from '../devices/printer';
+import { ticketImageDataUrl } from '../lib/ticketImage';
 import { normalizePhone, ticketToText, whatsappUrl } from '../lib/ticket';
 import { useModalA11y } from '../lib/useModalA11y';
 
@@ -43,6 +44,9 @@ export function TicketModal({ open, store, data, onNewSale, onRepeatSale }: Tick
   const [notice, setNotice] = useState<string | null>(null);
   const titleId = useId();
   const panelRef = useModalA11y(onNewSale, open && data !== null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+
+  useEffect(() => setImageUrl(null), [data?.number, data?.dateIso]);
 
   if (!open || !data) return null;
   const fecha = new Date(data.dateIso).toLocaleString('es-MX');
@@ -61,6 +65,10 @@ export function TicketModal({ open, store, data, onNewSale, onRepeatSale }: Tick
     receivedCents: data.receivedCents,
     changeCents: data.changeCents,
   };
+
+  function generateImage() {
+    setImageUrl(ticketImageDataUrl(printable, store.ticket_width_mm));
+  }
 
   function sendWhatsapp() {
     const number = normalizePhone(phone, store.whatsapp_country_code);
@@ -162,6 +170,27 @@ export function TicketModal({ open, store, data, onNewSale, onRepeatSale }: Tick
         >
           🖨 Imprimir ticket
         </button>
+
+        <button
+          type="button"
+          onClick={generateImage}
+          className="btn btn-neutral mt-3 w-full py-4 text-xl"
+        >
+          🖼 Generar imagen del ticket
+        </button>
+
+        {imageUrl && (
+          <div className="mt-3 rounded-2xl border-2 border-slate-300 p-3 text-center">
+            <img src={imageUrl} alt="Vista previa del ticket" className="mx-auto max-h-80 w-auto" />
+            <a
+              href={imageUrl}
+              download={data.pending ? 'ticket-pendiente.png' : `ticket-${data.number}.png`}
+              className="btn btn-primary mt-3 inline-block w-full py-4 text-xl text-white"
+            >
+              Descargar imagen
+            </a>
+          </div>
+        )}
 
         <div className="mt-3">
           <label className="mb-1 block text-lg font-semibold" htmlFor="ticket-phone">
